@@ -17,11 +17,6 @@
         </div>
         <h1 class="brand-title">Djal's Burger</h1>
         <p class="brand-subtitle">Soirées Karaoké &amp; Musique</p>
-        <div style="margin-top: 10px;">
-            <a href="index.html" style="color: #d8b25a; font-size: 0.85rem; font-weight: 700; text-decoration: underline;">
-                ← Retour au site du restaurant / Menu
-            </a>
-        </div>
     </header>
 
     <!-- Bannière lumineuse de l'événement -->
@@ -85,195 +80,197 @@
 </div>
 
 <script>
-    let queue = JSON.parse(localStorage.getItem('karaokeQueue')) || [];
-    let singHistory = JSON.parse(localStorage.getItem('karaokeHistory')) || {};
-    let sungListData = JSON.parse(localStorage.getItem('karaokeSungList')) || [];
+    (function() {
+        let queue = JSON.parse(localStorage.getItem('karaokeQueue')) || [];
+        let singHistory = JSON.parse(localStorage.getItem('karaokeHistory')) || {};
+        let sungListData = JSON.parse(localStorage.getItem('karaokeSungList')) || [];
 
-    const form = document.getElementById('karaokeForm');
-    const queueList = document.getElementById('queueList');
-    const queueCount = document.getElementById('queueCount');
-    const sungList = document.getElementById('sungList');
-    const sungCount = document.getElementById('sungCount');
+        const form = document.getElementById('karaokeForm');
+        const queueList = document.getElementById('queueList');
+        const queueCount = document.getElementById('queueCount');
+        const sungList = document.getElementById('sungList');
+        const sungCount = document.getElementById('sungCount');
 
-    function normalizeName(name) {
-        return name.trim().toLowerCase();
-    }
+        function normalizeName(name) {
+            return name.trim().toLowerCase();
+        }
 
-    function sortQueue() {
-        queue.sort((a, b) => {
-            if (a.priorSongs !== b.priorSongs) {
-                return a.priorSongs - b.priorSongs;
-            }
-            return a.timestamp - b.timestamp;
+        function sortQueue() {
+            queue.sort((a, b) => {
+                if (a.priorSongs !== b.priorSongs) {
+                    return a.priorSongs - b.priorSongs;
+                }
+                return a.timestamp - b.timestamp;
+            });
+        }
+
+        function saveAndRender() {
+            sortQueue();
+            localStorage.setItem('karaokeQueue', JSON.stringify(queue));
+            localStorage.setItem('karaokeHistory', JSON.stringify(singHistory));
+            localStorage.setItem('karaokeSungList', JSON.stringify(sungListData));
+            renderAll();
+        }
+
+        form.addEventListener('submit', function(e) {
+            e.preventDefault();
+
+            const rawName = document.getElementById('userName').value.trim();
+            const song = document.getElementById('songName').value.trim();
+            const artist = document.getElementById('artistName').value.trim();
+
+            if (!rawName || !song || !artist) return;
+
+            const normName = normalizeName(rawName);
+            const timesSungBefore = singHistory[normName] || 0;
+            const pendingForUser = queue.filter(item => normalizeName(item.name) === normName).length;
+
+            const newEntry = {
+                id: Date.now(),
+                name: rawName,
+                song: song,
+                artist: artist,
+                priorSongs: timesSungBefore + pendingForUser,
+                timestamp: Date.now()
+            };
+
+            queue.push(newEntry);
+            saveAndRender();
+            form.reset();
         });
-    }
 
-    function saveAndRender() {
-        sortQueue();
-        localStorage.setItem('karaokeQueue', JSON.stringify(queue));
-        localStorage.setItem('karaokeHistory', JSON.stringify(singHistory));
-        localStorage.setItem('karaokeSungList', JSON.stringify(sungListData));
-        renderAll();
-    }
+        window.completeTurn = function(id) {
+            const index = queue.findIndex(item => item.id === id);
+            if (index !== -1) {
+                const finishedSinger = queue[index];
+                const normName = normalizeName(finishedSinger.name);
 
-    form.addEventListener('submit', function(e) {
-        e.preventDefault();
+                const totalTimesSung = (singHistory[normName] || 0) + 1;
+                singHistory[normName] = totalTimesSung;
 
-        const rawName = document.getElementById('userName').value.trim();
-        const song = document.getElementById('songName').value.trim();
-        const artist = document.getElementById('artistName').value.trim();
+                const existingIndex = sungListData.findIndex(
+                    s => normalizeName(s.name) === normName
+                );
 
-        if (!rawName || !song || !artist) return;
+                if (existingIndex !== -1) {
+                    sungListData.splice(existingIndex, 1);
+                }
 
-        const normName = normalizeName(rawName);
-        const timesSungBefore = singHistory[normName] || 0;
-        const pendingForUser = queue.filter(item => normalizeName(item.name) === normName).length;
+                sungListData.unshift({
+                    id: Date.now(),
+                    name: finishedSinger.name,
+                    song: finishedSinger.song,
+                    artist: finishedSinger.artist,
+                    totalTimesSung: totalTimesSung
+                });
 
-        const newEntry = {
-            id: Date.now(),
-            name: rawName,
-            song: song,
-            artist: artist,
-            priorSongs: timesSungBefore + pendingForUser,
-            timestamp: Date.now()
+                queue.splice(index, 1);
+                saveAndRender();
+            }
         };
 
-        queue.push(newEntry);
-        saveAndRender();
-        form.reset();
-    });
+        window.deleteSungPerson = function(id) {
+            const targetIndex = sungListData.findIndex(item => item.id === id);
+            if (targetIndex !== -1) {
+                const targetPerson = sungListData[targetIndex];
+                const normName = normalizeName(targetPerson.name);
 
-    function completeTurn(id) {
-        const index = queue.findIndex(item => item.id === id);
-        if (index !== -1) {
-            const finishedSinger = queue[index];
-            const normName = normalizeName(finishedSinger.name);
+                sungListData.splice(targetIndex, 1);
+                delete singHistory[normName];
 
-            const totalTimesSung = (singHistory[normName] || 0) + 1;
-            singHistory[normName] = totalTimesSung;
+                queue.forEach(item => {
+                    if (normalizeName(item.name) === normName) {
+                        item.priorSongs = 0;
+                    }
+                });
 
-            const existingIndex = sungListData.findIndex(
-                s => normalizeName(s.name) === normName
-            );
+                saveAndRender();
+            }
+        };
 
-            if (existingIndex !== -1) {
-                sungListData.splice(existingIndex, 1);
+        function renderQueue() {
+            queueList.innerHTML = '';
+            queueCount.textContent = queue.length;
+
+            if (queue.length === 0) {
+                queueList.innerHTML = '<div class="empty-state">Aucune inscription pour le moment. Soyez le premier à chanter ! 🎤</div>';
+                return;
             }
 
-            sungListData.unshift({
-                id: Date.now(),
-                name: finishedSinger.name,
-                song: finishedSinger.song,
-                artist: finishedSinger.artist,
-                totalTimesSung: totalTimesSung
-            });
+            queue.forEach((item, index) => {
+                const li = document.createElement('li');
+                li.className = `song-card ${index === 0 ? 'active-singer' : ''}`;
 
-            queue.splice(index, 1);
-            saveAndRender();
-        }
-    }
+                const badgeHTML = item.priorSongs > 0
+                    ? `<span class="repeat-pill">Passage #${item.priorSongs + 1}</span>`
+                    : '';
 
-    function deleteSungPerson(id) {
-        const targetIndex = sungListData.findIndex(item => item.id === id);
-        if (targetIndex !== -1) {
-            const targetPerson = sungListData[targetIndex];
-            const normName = normalizeName(targetPerson.name);
-
-            sungListData.splice(targetIndex, 1);
-            delete singHistory[normName];
-
-            queue.forEach(item => {
-                if (normalizeName(item.name) === normName) {
-                    item.priorSongs = 0;
-                }
-            });
-
-            saveAndRender();
-        }
-    }
-
-    function renderQueue() {
-        queueList.innerHTML = '';
-        queueCount.textContent = queue.length;
-
-        if (queue.length === 0) {
-            queueList.innerHTML = '<div class="empty-state">Aucune inscription pour le moment. Soyez le premier à chanter ! 🎤</div>';
-            return;
-        }
-
-        queue.forEach((item, index) => {
-            const li = document.createElement('li');
-            li.className = `song-card ${index === 0 ? 'active-singer' : ''}`;
-
-            const badgeHTML = item.priorSongs > 0
-                ? `<span class="repeat-pill">Passage #${item.priorSongs + 1}</span>`
-                : '';
-
-            li.innerHTML = `
-                <div class="singer-meta">
-                    <div class="order-circle">${index + 1}</div>
-                    <div class="singer-text">
-                        <h3>${escapeHTML(item.name)} ${badgeHTML}</h3>
-                        <p>🎵 <strong>${escapeHTML(item.song)}</strong> — ${escapeHTML(item.artist)}</p>
+                li.innerHTML = `
+                    <div class="singer-meta">
+                        <div class="order-circle">${index + 1}</div>
+                        <div class="singer-text">
+                            <h3>${escapeHTML(item.name)} ${badgeHTML}</h3>
+                            <p>🎵 <strong>${escapeHTML(item.song)}</strong> — ${escapeHTML(item.artist)}</p>
+                        </div>
                     </div>
-                </div>
-                <button type="button" class="btn-finish-turn" onclick="completeTurn(${item.id})">Terminé ✓</button>
-            `;
-            queueList.appendChild(li);
-        });
-    }
-
-    function renderSungList() {
-        sungList.innerHTML = '';
-        sungCount.textContent = sungListData.length;
-
-        if (sungListData.length === 0) {
-            sungList.innerHTML = '<div class="empty-state">Personne n\'a encore chanté durant cette soirée.</div>';
-            return;
+                    <button type="button" class="btn-finish-turn" onclick="completeTurn(${item.id})">Terminé ✓</button>
+                `;
+                queueList.appendChild(li);
+            });
         }
 
-        sungListData.forEach((item) => {
-            const li = document.createElement('li');
-            li.className = 'sung-card';
-            const timesLabel = item.totalTimesSung === 1
-                ? 'A chanté 1 fois'
-                : `A chanté ${item.totalTimesSung} fois`;
+        function renderSungList() {
+            sungList.innerHTML = '';
+            sungCount.textContent = sungListData.length;
 
-            li.innerHTML = `
-                <div class="singer-text">
-                    <h3>${escapeHTML(item.name)}</h3>
-                    <p>🎶 <strong>${escapeHTML(item.song)}</strong> — ${escapeHTML(item.artist)}</p>
-                </div>
-                <div class="sung-controls">
-                    <span class="times-badge">${timesLabel}</span>
-                    <button type="button" class="btn-remove-sung" onclick="deleteSungPerson(${item.id})">Supprimer</button>
-                </div>
-            `;
-            sungList.appendChild(li);
-        });
-    }
+            if (sungListData.length === 0) {
+                sungList.innerHTML = '<div class="empty-state">Personne n\'a encore chanté durant cette soirée.</div>';
+                return;
+            }
 
-    function renderAll() {
-        renderQueue();
-        renderSungList();
-    }
+            sungListData.forEach((item) => {
+                const li = document.createElement('li');
+                li.className = 'sung-card';
+                const timesLabel = item.totalTimesSung === 1
+                    ? 'A chanté 1 fois'
+                    : `A chanté ${item.totalTimesSung} fois`;
 
-    function resetAllData() {
-        if (confirm('Êtes-vous sûr de vouloir effacer toutes les listes et l\'historique de la soirée ?')) {
-            queue = [];
-            singHistory = {};
-            sungListData = [];
-            saveAndRender();
+                li.innerHTML = `
+                    <div class="singer-text">
+                        <h3>${escapeHTML(item.name)}</h3>
+                        <p>🎶 <strong>${escapeHTML(item.song)}</strong> — ${escapeHTML(item.artist)}</p>
+                    </div>
+                    <div class="sung-controls">
+                        <span class="times-badge">${timesLabel}</span>
+                        <button type="button" class="btn-remove-sung" onclick="deleteSungPerson(${item.id})">Supprimer</button>
+                    </div>
+                `;
+                sungList.appendChild(li);
+            });
         }
-    }
 
-    function escapeHTML(str) {
-        const div = document.createElement('div');
-        div.textContent = str;
-        return div.innerHTML;
-    }
+        function renderAll() {
+            renderQueue();
+            renderSungList();
+        }
 
-    renderAll();
+        window.resetAllData = function() {
+            if (confirm('Êtes-vous sûr de vouloir effacer toutes les listes et l\'historique de la soirée ?')) {
+                queue = [];
+                singHistory = {};
+                sungListData = [];
+                saveAndRender();
+            }
+        };
+
+        function escapeHTML(str) {
+            const div = document.createElement('div');
+            div.textContent = str;
+            return div.innerHTML;
+        }
+
+        renderAll();
+    })();
 </script>
 
 </body>
