@@ -1,1 +1,483 @@
+:root {
+    --bg-main: #09090b;
+    --bg-card: #15151a;
+    --bg-input: #1f1f27;
+    --gold: #d8b25a;
+    --gold-bright: #f2cf78;
+    --orange-cta: #ff5a1f;
+    --neon-purple: #6d28d9;
+    --neon-violet: #9333ea;
+    --neon-glow: rgba(147, 51, 234, 0.55);
+    --text-main: #ffffff;
+    --text-muted: #a1a1aa;
+    --border-subtle: #272730;
+    --success: #22c55e;
+    --danger: #ef4444;
+}
 
+* {
+    box-sizing: border-box;
+    margin: 0;
+    padding: 0;
+    font-family: 'Cairo', system-ui, -apple-system, sans-serif;
+}
+
+body {
+    background-color: var(--bg-main);
+    color: var(--text-main);
+    min-height: 100vh;
+    padding: 16px 16px 95px;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+}
+
+.app-wrapper {
+    width: 100%;
+    max-width: 480px;
+}
+
+/* ================= شعار المطعم والهيدر ================= */
+.brand-header {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    text-align: center;
+    margin-bottom: 18px;
+}
+
+.brand-logo-box {
+    width: 96px;
+    height: 96px;
+    border-radius: 20px;
+    border: 2px solid var(--gold);
+    background: radial-gradient(circle at top, #1d1a14, #0c0c0e);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    overflow: hidden;
+    box-shadow: 0 6px 24px rgba(216, 178, 90, 0.18);
+    margin-bottom: 10px;
+}
+
+.brand-logo-box img {
+    width: 100%;
+    height: 100%;
+    object-fit: contain;
+    padding: 6px;
+}
+
+.brand-title {
+    font-size: 1.35rem;
+    font-weight: 900;
+    color: var(--gold);
+    letter-spacing: 0.5px;
+}
+
+.brand-subtitle {
+    font-size: 0.85rem;
+    color: var(--text-muted);
+    margin-top: 2px;
+}
+
+/* ================= بطاقة الإيفنت المضيئة (Karaoke Night) ================= */
+.karaoke-event-banner {
+    position: relative;
+    border-radius: 22px;
+    padding: 22px 20px;
+    margin-bottom: 22px;
+    overflow: hidden;
+    background:
+        radial-gradient(circle at 85% 18%, rgba(232, 121, 249, 0.35), transparent 45%),
+        radial-gradient(circle at 15% 85%, rgba(59, 130, 246, 0.25), transparent 50%),
+        linear-gradient(135deg, #2e1065 0%, #4c1d95 45%, #1e1b4b 100%);
+    border: 1px solid rgba(192, 132, 252, 0.45);
+    box-shadow:
+        0 0 28px var(--neon-glow),
+        inset 0 0 22px rgba(216, 180, 254, 0.14);
+}
+
+.karaoke-event-banner::before {
+    content: "";
+    position: absolute;
+    inset: 0;
+    background-image: radial-gradient(rgba(255, 255, 255, 0.14) 1px, transparent 1px);
+    background-size: 14px 14px;
+    opacity: 0.35;
+    pointer-events: none;
+}
+
+.event-badge {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    background: rgba(15, 10, 30, 0.65);
+    border: 1px solid rgba(240, 171, 252, 0.5);
+    color: #f5d0fe;
+    font-size: 0.72rem;
+    font-weight: 700;
+    padding: 4px 12px;
+    border-radius: 999px;
+    margin-bottom: 10px;
+    position: relative;
+    z-index: 1;
+}
+
+.event-badge .live-dot {
+    width: 7px;
+    height: 7px;
+    border-radius: 50%;
+    background-color: #f43f5e;
+    box-shadow: 0 0 8px #f43f5e;
+}
+
+.event-title {
+    position: relative;
+    z-index: 1;
+    font-size: 1.7rem;
+    font-weight: 900;
+    color: #ffffff;
+    text-shadow: 0 0 18px rgba(217, 70, 239, 0.65);
+    line-height: 1.2;
+}
+
+.event-tags {
+    position: relative;
+    z-index: 1;
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px;
+    margin: 10px 0 12px;
+    font-size: 0.76rem;
+    font-weight: 700;
+    color: #e9d5ff;
+}
+
+.event-tags span {
+    background: rgba(255, 255, 255, 0.1);
+    padding: 3px 10px;
+    border-radius: 8px;
+    border: 1px solid rgba(255, 255, 255, 0.14);
+}
+
+.event-desc {
+    position: relative;
+    z-index: 1;
+    font-size: 0.86rem;
+    color: #f3e8ff;
+    line-height: 1.55;
+    max-width: 85%;
+}
+
+.event-disco-orb {
+    position: absolute;
+    top: 14px;
+    left: 16px;
+    width: 58px;
+    height: 58px;
+    border-radius: 50%;
+    background:
+        repeating-linear-gradient(90deg, rgba(255,255,255,0.22) 0 6px, transparent 6px 12px),
+        repeating-linear-gradient(0deg, rgba(255,255,255,0.22) 0 6px, transparent 6px 12px),
+        radial-gradient(circle at 30% 30%, #ffffff, #a855f7 65%, #3b0764);
+    box-shadow: 0 0 24px rgba(192, 132, 252, 0.75);
+    opacity: 0.9;
+    pointer-events: none;
+}
+
+/* ================= نموذج التسجيل ================= */
+.karaoke-form-card {
+    background: var(--bg-card);
+    border: 1px solid var(--border-subtle);
+    border-radius: 18px;
+    padding: 18px;
+    margin-bottom: 24px;
+    box-shadow: 0 10px 25px rgba(0, 0, 0, 0.55);
+}
+
+.form-field {
+    margin-bottom: 14px;
+}
+
+.form-field label {
+    display: block;
+    font-size: 0.86rem;
+    font-weight: 700;
+    color: var(--gold);
+    margin-bottom: 6px;
+}
+
+.form-field input {
+    width: 100%;
+    padding: 12px 14px;
+    border-radius: 12px;
+    border: 1px solid var(--border-subtle);
+    background: var(--bg-input);
+    color: var(--text-main);
+    font-size: 0.95rem;
+    outline: none;
+    transition: border-color 0.25s, box-shadow 0.25s;
+}
+
+.form-field input:focus {
+    border-color: var(--neon-violet);
+    box-shadow: 0 0 12px rgba(147, 51, 234, 0.3);
+}
+
+.btn-save-song {
+    width: 100%;
+    padding: 13px;
+    border: none;
+    border-radius: 999px;
+    background: linear-gradient(90deg, var(--gold), var(--gold-bright));
+    color: #09090b;
+    font-size: 1rem;
+    font-weight: 900;
+    cursor: pointer;
+    box-shadow: 0 6px 18px rgba(216, 178, 90, 0.28);
+    transition: transform 0.15s, filter 0.2s;
+}
+
+.btn-save-song:hover {
+    filter: brightness(1.06);
+}
+
+.btn-save-song:active {
+    transform: scale(0.98);
+}
+
+/* ================= القوائم (الانتظار + الذين غنوا) ================= */
+.list-block {
+    margin-bottom: 24px;
+}
+
+.list-header {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    margin-bottom: 12px;
+}
+
+.list-header h2 {
+    font-size: 1.15rem;
+    font-weight: 800;
+    color: var(--text-main);
+}
+
+.count-pill {
+    padding: 3px 11px;
+    border-radius: 999px;
+    font-size: 0.8rem;
+    font-weight: 800;
+}
+
+.count-pill.waiting {
+    background: var(--orange-cta);
+    color: #ffffff;
+    box-shadow: 0 0 12px rgba(255, 90, 31, 0.45);
+}
+
+.count-pill.sung {
+    background: rgba(147, 51, 234, 0.2);
+    color: #e9d5ff;
+    border: 1px solid rgba(192, 132, 252, 0.45);
+}
+
+.song-list {
+    list-style: none;
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+}
+
+.song-card {
+    background: var(--bg-card);
+    border: 1px solid var(--border-subtle);
+    border-radius: 14px;
+    padding: 14px;
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    gap: 10px;
+}
+
+.song-card.active-singer {
+    border-color: #c084fc;
+    background: linear-gradient(90deg, rgba(126, 34, 206, 0.22), var(--bg-card) 75%);
+    box-shadow: 0 0 18px rgba(147, 51, 234, 0.28);
+}
+
+.singer-meta {
+    display: flex;
+    align-items: center;
+    gap: 11px;
+}
+
+.order-circle {
+    width: 32px;
+    height: 32px;
+    border-radius: 50%;
+    background: var(--bg-input);
+    color: var(--gold);
+    font-weight: 800;
+    font-size: 0.9rem;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    flex-shrink: 0;
+}
+
+.active-singer .order-circle {
+    background: var(--neon-violet);
+    color: #ffffff;
+    box-shadow: 0 0 12px var(--neon-glow);
+}
+
+.singer-text h3 {
+    font-size: 1rem;
+    font-weight: 800;
+    color: #ffffff;
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    flex-wrap: wrap;
+}
+
+.repeat-pill {
+    font-size: 0.7rem;
+    padding: 2px 8px;
+    border-radius: 999px;
+    background: rgba(216, 178, 90, 0.15);
+    color: var(--gold-bright);
+    border: 1px solid rgba(216, 178, 90, 0.45);
+}
+
+.singer-text p {
+    font-size: 0.84rem;
+    color: var(--text-muted);
+    margin-top: 3px;
+}
+
+.btn-finish-turn {
+    background: rgba(34, 197, 94, 0.12);
+    color: var(--success);
+    border: 1px solid rgba(34, 197, 94, 0.5);
+    padding: 6px 11px;
+    border-radius: 10px;
+    font-size: 0.78rem;
+    font-weight: 800;
+    cursor: pointer;
+    flex-shrink: 0;
+    transition: background 0.2s, color 0.2s;
+}
+
+.btn-finish-turn:hover {
+    background: var(--success);
+    color: #09090b;
+}
+
+.sung-card {
+    background: #111116;
+    border: 1px solid #22222c;
+    border-radius: 14px;
+    padding: 13px 14px;
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    gap: 8px;
+}
+
+.sung-controls {
+    display: flex;
+    align-items: center;
+    gap: 7px;
+    flex-shrink: 0;
+}
+
+.times-badge {
+    background: #1d1b26;
+    color: #e9d5ff;
+    border: 1px solid rgba(168, 85, 247, 0.35);
+    padding: 4px 9px;
+    border-radius: 999px;
+    font-size: 0.74rem;
+    font-weight: 700;
+}
+
+.btn-remove-sung {
+    background: rgba(239, 68, 68, 0.12);
+    color: var(--danger);
+    border: 1px solid rgba(239, 68, 68, 0.45);
+    padding: 5px 9px;
+    border-radius: 8px;
+    font-size: 0.76rem;
+    font-weight: 700;
+    cursor: pointer;
+    transition: background 0.2s, color 0.2s;
+}
+
+.btn-remove-sung:hover {
+    background: var(--danger);
+    color: #ffffff;
+}
+
+.empty-state {
+    text-align: center;
+    padding: 22px;
+    border-radius: 14px;
+    background: var(--bg-card);
+    border: 1px dashed var(--border-subtle);
+    color: var(--text-muted);
+    font-size: 0.88rem;
+}
+
+/* ================= شريط التنقل السفلي للمطعم ================= */
+.bottom-nav {
+    position: fixed;
+    bottom: 0;
+    left: 0;
+    right: 0;
+    background: #0c0c0f;
+    border-top: 1px solid #22222a;
+    display: flex;
+    justify-content: space-around;
+    align-items: center;
+    padding: 8px 10px 10px;
+    z-index: 100;
+}
+
+.nav-item {
+    background: none;
+    border: none;
+    color: var(--text-muted);
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 3px;
+    font-size: 0.68rem;
+    font-weight: 700;
+    cursor: pointer;
+    padding: 4px 8px;
+    text-decoration: none;
+}
+
+.nav-item.active {
+    color: #e879f9;
+}
+
+.nav-center-cta {
+    width: 52px;
+    height: 52px;
+    margin-top: -22px;
+    border-radius: 50%;
+    background: var(--orange-cta);
+    color: #ffffff;
+    border: 3px solid var(--bg-main);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-weight: 900;
+    font-size: 0.72rem;
+    box-shadow: 0 6px 18px rgba(255, 90, 31, 0.5);
+    cursor: pointer;
+}
