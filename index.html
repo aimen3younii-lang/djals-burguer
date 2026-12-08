@@ -1,1 +1,275 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Karaoke Night - جاز برغرز</title>
+    <link href="https://fonts.googleapis.com/css2?family=Cairo:wght@400;600;700;900&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="jazb.css">
+</head>
+<body>
 
+<div class="app-wrapper">
+    <!-- شعار المطعم واسمه -->
+    <header class="brand-header">
+        <div class="brand-logo-box">
+            <img src="logo.png" alt="شعار جاز برغرز">
+        </div>
+        <h1 class="brand-title">جاز برغرز</h1>
+        <p class="brand-subtitle">سهرات الكاريوكي والموسيقى</p>
+    </header>
+
+    <!-- بطاقة الإيفنت المضيئة -->
+    <section class="karaoke-event-banner">
+        <div class="event-disco-orb"></div>
+        <div class="event-badge">
+            <span class="live-dot"></span>
+            <span>L'EXPÉRIENCE • SOIRÉE</span>
+        </div>
+        <h2 class="event-title">Karaoke Night</h2>
+        <div class="event-tags">
+            <span>🎤 KARAOKE</span>
+            <span>🎶 SOIRÉES</span>
+            <span>🎧 LIVE MUSIC</span>
+        </div>
+        <p class="event-desc">سجّل اسمك وأغنيتك الآن، والأولوية دائماً للمشاركين الجدد قبل من غنّى من قبل.</p>
+    </section>
+
+    <!-- نموذج إضافة طلب -->
+    <section class="karaoke-form-card">
+        <form id="karaokeForm">
+            <div class="form-field">
+                <label for="userName">الاسم (أو رقم الطاولة)</label>
+                <input type="text" id="userName" placeholder="مثال: أحمد - طاولة 4" required>
+            </div>
+            <div class="form-field">
+                <label for="songName">اسم الأغنية</label>
+                <input type="text" id="songName" placeholder="اكتب اسم الأغنية..." required>
+            </div>
+            <div class="form-field">
+                <label for="artistName">اسم المغني</label>
+                <input type="text" id="artistName" placeholder="اكتب اسم الفنان..." required>
+            </div>
+            <button type="submit" class="btn-save-song">حفظ في القائمة 🎶</button>
+        </form>
+    </section>
+
+    <!-- قائمة الانتظار -->
+    <section class="list-block">
+        <div class="list-header">
+            <h2>قائمة الانتظار</h2>
+            <span class="count-pill waiting" id="queueCount">0</span>
+        </div>
+        <ul class="song-list" id="queueList"></ul>
+    </section>
+
+    <!-- المشاركون الذين غنوا -->
+    <section class="list-block">
+        <div class="list-header">
+            <h2>المشاركون الذين غنوا</h2>
+            <span class="count-pill sung" id="sungCount">0</span>
+        </div>
+        <ul class="song-list" id="sungList"></ul>
+    </section>
+
+    <div style="text-align: center; margin-top: 20px;">
+        <button onclick="resetAllData()" style="background: none; border: none; color: #71717a; font-size: 0.8rem; text-decoration: underline; cursor: pointer;">
+            تصفير بيانات السهرة (للمسؤول)
+        </button>
+    </div>
+</div>
+
+<script>
+    let queue = JSON.parse(localStorage.getItem('karaokeQueue')) || [];
+    let singHistory = JSON.parse(localStorage.getItem('karaokeHistory')) || {};
+    let sungListData = JSON.parse(localStorage.getItem('karaokeSungList')) || [];
+
+    const form = document.getElementById('karaokeForm');
+    const queueList = document.getElementById('queueList');
+    const queueCount = document.getElementById('queueCount');
+    const sungList = document.getElementById('sungList');
+    const sungCount = document.getElementById('sungCount');
+
+    function normalizeName(name) {
+        return name.trim().toLowerCase();
+    }
+
+    function sortQueue() {
+        queue.sort((a, b) => {
+            if (a.priorSongs !== b.priorSongs) {
+                return a.priorSongs - b.priorSongs;
+            }
+            return a.timestamp - b.timestamp;
+        });
+    }
+
+    function saveAndRender() {
+        sortQueue();
+        localStorage.setItem('karaokeQueue', JSON.stringify(queue));
+        localStorage.setItem('karaokeHistory', JSON.stringify(singHistory));
+        localStorage.setItem('karaokeSungList', JSON.stringify(sungListData));
+        renderAll();
+    }
+
+    form.addEventListener('submit', function(e) {
+        e.preventDefault();
+
+        const rawName = document.getElementById('userName').value.trim();
+        const song = document.getElementById('songName').value.trim();
+        const artist = document.getElementById('artistName').value.trim();
+
+        const normName = normalizeName(rawName);
+        const timesSungBefore = singHistory[normName] || 0;
+        const pendingForUser = queue.filter(item => normalizeName(item.name) === normName).length;
+
+        const newEntry = {
+            id: Date.now(),
+            name: rawName,
+            song: song,
+            artist: artist,
+            priorSongs: timesSungBefore + pendingForUser,
+            timestamp: Date.now()
+        };
+
+        queue.push(newEntry);
+        saveAndRender();
+        form.reset();
+    });
+
+    function completeTurn(id) {
+        const index = queue.findIndex(item => item.id === id);
+        if (index !== -1) {
+            const finishedSinger = queue[index];
+            const normName = normalizeName(finishedSinger.name);
+
+            const totalTimesSung = (singHistory[normName] || 0) + 1;
+            singHistory[normName] = totalTimesSung;
+
+            const existingIndex = sungListData.findIndex(
+                s => normalizeName(s.name) === normName
+            );
+
+            if (existingIndex !== -1) {
+                sungListData.splice(existingIndex, 1);
+            }
+
+            sungListData.unshift({
+                id: Date.now(),
+                name: finishedSinger.name,
+                song: finishedSinger.song,
+                artist: finishedSinger.artist,
+                totalTimesSung: totalTimesSung
+            });
+
+            queue.splice(index, 1);
+            saveAndRender();
+        }
+    }
+
+    function deleteSungPerson(id) {
+        const targetIndex = sungListData.findIndex(item => item.id === id);
+        if (targetIndex !== -1) {
+            const targetPerson = sungListData[targetIndex];
+            const normName = normalizeName(targetPerson.name);
+
+            sungListData.splice(targetIndex, 1);
+            delete singHistory[normName];
+
+            queue.forEach(item => {
+                if (normalizeName(item.name) === normName) {
+                    item.priorSongs = 0;
+                }
+            });
+
+            saveAndRender();
+        }
+    }
+
+    function renderQueue() {
+        queueList.innerHTML = '';
+        queueCount.textContent = queue.length;
+
+        if (queue.length === 0) {
+            queueList.innerHTML = '<div class="empty-state">لا يوجد مسجلون حالياً. كن أول من يغني! 🎤</div>';
+            return;
+        }
+
+        queue.forEach((item, index) => {
+            const li = document.createElement('li');
+            li.className = `song-card ${index === 0 ? 'active-singer' : ''}`;
+
+            const badgeHTML = item.priorSongs > 0
+                ? `<span class="repeat-pill">مشاركة #${item.priorSongs + 1}</span>`
+                : '';
+
+            li.innerHTML = `
+                <div class="singer-meta">
+                    <div class="order-circle">${index + 1}</div>
+                    <div class="singer-text">
+                        <h3>${escapeHTML(item.name)} ${badgeHTML}</h3>
+                        <p>🎵 <strong>${escapeHTML(item.song)}</strong> — ${escapeHTML(item.artist)}</p>
+                    </div>
+                </div>
+                <button class="btn-finish-turn" onclick="completeTurn(${item.id})">تم الغناء ✓</button>
+            `;
+            queueList.appendChild(li);
+        });
+    }
+
+    function renderSungList() {
+        sungList.innerHTML = '';
+        sungCount.textContent = sungListData.length;
+
+        if (sungListData.length === 0) {
+            sungList.innerHTML = '<div class="empty-state">لم يغنِّ أحد بعد في هذه السهرة.</div>';
+            return;
+        }
+
+        sungListData.forEach((item) => {
+            const li = document.createElement('li');
+            li.className = 'sung-card';
+            const timesLabel = item.totalTimesSung === 1
+                ? 'غنّى مرة واحدة'
+                : item.totalTimesSung === 2
+                    ? 'غنّى مرتين'
+                    : `غنّى ${item.totalTimesSung} مرات`;
+
+            li.innerHTML = `
+                <div class="singer-text">
+                    <h3>${escapeHTML(item.name)}</h3>
+                    <p>🎶 <strong>${escapeHTML(item.song)}</strong> — ${escapeHTML(item.artist)}</p>
+                </div>
+                <div class="sung-controls">
+                    <span class="times-badge">${timesLabel}</span>
+                    <button class="btn-remove-sung" onclick="deleteSungPerson(${item.id})">حذف</button>
+                </div>
+            `;
+            sungList.appendChild(li);
+        });
+    }
+
+    function renderAll() {
+        renderQueue();
+        renderSungList();
+    }
+
+    function resetAllData() {
+        if (confirm('هل أنت متأكد من مسح جميع القوائم وسجل السهرة؟')) {
+            queue = [];
+            singHistory = {};
+            sungListData = [];
+            saveAndRender();
+        }
+    }
+
+    function escapeHTML(str) {
+        const div = document.createElement('div');
+        div.textContent = str;
+        return div.innerHTML;
+    }
+
+    renderAll();
+</script>
+
+</body>
+</html>
